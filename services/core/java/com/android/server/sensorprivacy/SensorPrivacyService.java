@@ -29,6 +29,7 @@ import static android.app.AppOpsManager.OP_RECEIVE_AMBIENT_TRIGGER_AUDIO;
 import static android.app.AppOpsManager.OP_RECORD_AUDIO;
 import static android.content.Intent.EXTRA_PACKAGE_NAME;
 import static android.content.Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS;
+import static android.content.Intent.FLAG_ACTIVITY_NEW_TASK;
 import static android.content.Intent.FLAG_ACTIVITY_NO_USER_ACTION;
 import static android.content.pm.PackageManager.MATCH_SYSTEM_ONLY;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
@@ -544,8 +545,14 @@ public final class SensorPrivacyService extends SystemService {
                     ComponentName.unflattenFromString(getSensorUseActivityName(sensors)));
 
             ActivityOptions options = ActivityOptions.makeBasic();
-            options.setLaunchTaskId(info.mTaskId);
-            options.setTaskOverlay(true, true);
+            if (!sensors.contains(CAMERA)) {
+                options.setLaunchTaskId(info.mTaskId);
+                options.setTaskOverlay(true, true);
+            } else {
+                // HAL1 camera clients disconnect and finish immediately on disable, which
+                // would tear down a task-overlay dialog; keep camera prompts in their own task.
+                dialogIntent.addFlags(FLAG_ACTIVITY_NEW_TASK);
+            }
 
             dialogIntent.addFlags(
                     FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS | FLAG_ACTIVITY_NO_USER_ACTION);
